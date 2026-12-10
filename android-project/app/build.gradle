@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "com.borealis.demo"
-    compileSdkVersion 31
+    compileSdkVersion 34
 
     defaultConfig {
         applicationId "com.CompendiumNX"
