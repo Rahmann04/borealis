@@ -1,0 +1,27 @@
+name: Android build (explicit commit)
+
+on:
+  push:
+    branches: [compendium-android]
+
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install ninja-build pkg-config
+      - name: Build
+        run: |
+          ./build_libromfs_generator.sh
+          cd android-project && ./gradlew assembleDebug
+      - name: Upload dist
+        uses: actions/upload-artifact@v6
+        with:
+          name: borealis-android
+          path: android-project/app/build/outputs/apk/debug/*.apk
