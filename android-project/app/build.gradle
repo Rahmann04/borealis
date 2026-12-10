@@ -43,6 +43,7 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation 'org.chromium.net:cronet-bundled:500.1.0'
 }
 
 

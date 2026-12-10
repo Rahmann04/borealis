@@ -1,8 +1,7 @@
 name: Build borealis demo
 
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 jobs:
   ios:
     runs-on: macos-latest

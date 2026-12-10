@@ -277,6 +277,8 @@ public class DemoActivity extends SDLActivity {
             throw new RuntimeException("Unable to prepare app resources", error);
         }
         CompendiumLogger.installCrashLogger();
+        // Initialize Cronet before SDL starts the native application thread.
+        CronetBridge.initialize(getApplicationContext());
         CompendiumLogger.log("INFO", "ACTIVITY_CREATE_START", "Starting SDLActivity");
         super.onCreate(savedInstanceState);
         CompendiumLogger.log("INFO", "ACTIVITY_CREATE_SUCCESS", "SDLActivity initialized");
