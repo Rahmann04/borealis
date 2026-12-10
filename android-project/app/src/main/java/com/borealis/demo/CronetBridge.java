@@ -5,7 +5,6 @@ import android.content.Context;
 import org.chromium.net.CronetEngine;
 import org.chromium.net.UrlRequest;
 import org.chromium.net.UrlResponseInfo;
-import org.chromium.net.UrlRedirectInfo;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -60,10 +59,10 @@ public final class CronetBridge {
         UrlRequest.Callback callback = new UrlRequest.Callback() {
             @Override
             public void onRedirectReceived(UrlRequest request,
-                    UrlResponseInfo info, UrlRedirectInfo redirectInfo) {
+                    UrlResponseInfo info, String newLocationUrl) {
                 List<String> chain = info.getUrlChain();
                 String previous = chain.isEmpty() ? url : chain.get(chain.size() - 1);
-                String next = redirectInfo.getNewUrl();
+                String next = newLocationUrl;
                 boolean httpsDowngrade = previous.startsWith("https://")
                         && next.startsWith("http://");
                 if (redirects.incrementAndGet() > 10 || httpsDowngrade
