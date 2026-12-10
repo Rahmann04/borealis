@@ -1,3 +1,7 @@
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
 plugins {
     id 'com.android.application'
 }
@@ -57,6 +61,28 @@ android {
                 from(sourceIcon)
                 into(legacyMipmapDir)
                 rename { "ic_launcher.jpg" }
+            }
+
+            // Replace every legacy density-specific icon too. Without these generated
+            // resources, Android 7 and some launcher/app-info surfaces can keep resolving
+            // the stale PNGs that were bundled with the Borealis demo project.
+            def originalIcon = ImageIO.read(sourceIcon)
+            if (originalIcon == null) {
+                throw new GradleException("Could not decode Compendium launcher icon: ${sourceIcon}")
+            }
+            def densitySizes = [mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192]
+            densitySizes.each { density, pixels ->
+                def densityDir = new File(resRoot, "mipmap-${density}")
+                densityDir.mkdirs()
+                def scaled = new BufferedImage(pixels, pixels, BufferedImage.TYPE_INT_ARGB)
+                def graphics = scaled.createGraphics()
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+                graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+                graphics.drawImage(originalIcon, 0, 0, pixels, pixels, null)
+                graphics.dispose()
+                if (!ImageIO.write(scaled, "png", new File(densityDir, "ic_launcher.png"))) {
+                    throw new GradleException("Could not write launcher icon for ${density}")
+                }
             }
 
             new File(adaptiveMipmapDir, "ic_launcher.xml").text = """<?xml version="1.0" encoding="utf-8"?>
