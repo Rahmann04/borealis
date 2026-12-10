@@ -158,6 +158,9 @@ void ScrollingFrame::naturalScrollingBehaviour()
         // If current focus view is outside scrolling bounds,
         // change focus to this.
         View* currentFocus = Application::getCurrentFocus();
+        if (!currentFocus)
+            return;
+
         if (!currentFocus->getFrame().inscribed(getFrame()))
         {
             Application::giveFocus(this);
@@ -221,6 +224,9 @@ void ScrollingFrame::naturalScrollingBehaviour()
 
 View* ScrollingFrame::findTopMostFocusableView()
 {
+    if (!contentView)
+        return nullptr;
+
     Rect frame       = getFrame();
     Point check      = Point(frame.getMidX(), frame.getMinY());
     View* focusCheck = contentView->hitTest(check);
@@ -262,7 +268,10 @@ void ScrollingFrame::naturalScrollingButtonProcessing(FocusDirection focusDirect
 
     setContentOffsetY(newOffset, false);
     View* current = Application::getCurrentFocus();
-    View* next    = current->getParent()->getNextFocus(focusDirection, current);
+    if (!current || !current->getParent())
+        return;
+
+    View* next = current->getParent()->getNextFocus(focusDirection, current);
     if (next)
     {
         if (current != next->getDefaultFocus())
@@ -450,6 +459,9 @@ View* ScrollingFrame::getNextFocus(FocusDirection direction, View* currentView)
 
 View* ScrollingFrame::getDefaultFocus()
 {
+    if (!contentView)
+        return Box::getDefaultFocus();
+
     if (behavior == ScrollingBehavior::CENTERED)
     {
         View* focus = contentView->getDefaultFocus();
@@ -572,7 +584,7 @@ Rect ScrollingFrame::getVisibleFrame()
 
 enum Sound ScrollingFrame::getFocusSound()
 {
-    if (!contentView->getDefaultFocus())
+    if (!contentView || !contentView->getDefaultFocus())
     {
         return Box::getFocusSound();
     }
