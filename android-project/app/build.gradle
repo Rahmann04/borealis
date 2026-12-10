@@ -19,8 +19,8 @@ android {
     }
 
 
-    // Use the original Compendium artwork from the parent repository as the Android
-    // launcher icon. Generate it under build/ so no source asset is duplicated.
+    // Generate legacy and adaptive Android launcher resources from the original Compendium artwork.
+    // All generated files stay under build/ and are not duplicated in the source tree.
     def generatedLauncherRes = layout.buildDirectory.dir("generated/res/compendiumLauncher")
     sourceSets {
         main {
@@ -31,20 +31,53 @@ android {
 
     tasks.register("generateCompendiumLauncherIcon") {
         def sourceIcon = rootProject.file("../../../resources/img/icon.jpg")
-        def targetIcon = generatedLauncherRes.map { it.file("drawable-nodpi/compendium_launcher.jpg") }
         inputs.file(sourceIcon)
-        outputs.file(targetIcon)
+        outputs.dir(generatedLauncherRes)
         doLast {
             if (!sourceIcon.isFile()) {
                 throw new GradleException("Original Compendium launcher icon not found: ${sourceIcon}")
             }
-            def output = targetIcon.get().asFile
-            output.parentFile.mkdirs()
+
+            def resRoot = generatedLauncherRes.get().asFile
+            def legacyDrawableDir = new File(resRoot, "drawable-nodpi")
+            def legacyMipmapDir = new File(resRoot, "mipmap-nodpi")
+            def adaptiveMipmapDir = new File(resRoot, "mipmap-anydpi-v26")
+            def foregroundDir = new File(resRoot, "drawable")
+            def valuesDir = new File(resRoot, "values")
+            [legacyDrawableDir, legacyMipmapDir, adaptiveMipmapDir, foregroundDir, valuesDir].each {
+                it.mkdirs()
+            }
+
             project.copy {
                 from(sourceIcon)
-                into(output.parentFile)
+                into(legacyDrawableDir)
                 rename { "compendium_launcher.jpg" }
             }
+            project.copy {
+                from(sourceIcon)
+                into(legacyMipmapDir)
+                rename { "ic_launcher.jpg" }
+            }
+
+            new File(adaptiveMipmapDir, "ic_launcher.xml").text = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/compendium_launcher_background" />
+    <foreground android:drawable="@drawable/compendium_launcher_foreground" />
+</adaptive-icon>
+"""
+            new File(foregroundDir, "compendium_launcher_foreground.xml").text = """<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/compendium_launcher"
+    android:insetLeft="16.67%"
+    android:insetTop="16.67%"
+    android:insetRight="16.67%"
+    android:insetBottom="16.67%" />
+"""
+            new File(valuesDir, "compendium_launcher_colors.xml").text = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="compendium_launcher_background">#FFFFFFFF</color>
+</resources>
+"""
         }
     }
     tasks.named("preBuild").configure {
