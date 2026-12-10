@@ -22,6 +22,7 @@ public final class CompendiumLogger {
     private static final String TAG = "CompendiumLogger";
     private static File logFile;
     private static Thread.UncaughtExceptionHandler previous;
+    private static boolean initialized;
 
     private CompendiumLogger() {}
 
@@ -71,6 +72,10 @@ public final class CompendiumLogger {
     }
 
     public static synchronized void initialize(Context context) {
+        if (initialized) {
+            log("INFO", "LOGGER_ALREADY_INITIALIZED", "Keeping the current process log; no reset performed");
+            return;
+        }
         Context appContext = context.getApplicationContext();
         File selected = null;
         String storageMode = "fallback";
@@ -93,7 +98,36 @@ public final class CompendiumLogger {
             Log.e(TAG, "Shared diagnostic storage unavailable; using fallback", error);
         }
         if (selected == null) selected = fallbackLogFile(appContext);
-        logFile = selected;
+
+        // Start a fresh log only once per Android process. Activity recreation must not
+        // erase entries from the same app session.
+        boolean reset = false;
+        if (selected != null) {
+            try (FileOutputStream output = new FileOutputStream(selected, false)) {
+                output.flush();
+                reset = true;
+            } catch (Exception error) {
+                Log.e(TAG, "Unable to reset runtime log", error);
+            }
+        }
+        if (!reset) {
+            File fallback = fallbackLogFile(appContext);
+            if (fallback != null && !fallback.equals(selected)) {
+                try (FileOutputStream output = new FileOutputStream(fallback, false)) {
+                    output.flush();
+                    selected = fallback;
+                    storageMode = "fallback";
+                    reset = true;
+                } catch (Exception error) {
+                    Log.e(TAG, "Unable to reset fallback runtime log", error);
+                }
+            }
+        }
+        logFile = reset ? selected : null;
+        initialized = true;
+        log("INFO", "LOGGER_RESET", reset
+                ? "Previous session cleared; this session will be kept until the next app launch"
+                : "Unable to reset diagnostic file; logging continues to Logcat");
 
         String versionName = "unknown";
         long versionCode = -1;
