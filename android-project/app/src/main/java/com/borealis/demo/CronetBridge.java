@@ -28,7 +28,9 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class CronetBridge {
     private static volatile CronetEngine engine;
     private static final ExecutorService CALLBACKS =
-            Executors.newCachedThreadPool();
+            // Bound callback concurrency so bursts of thumbnail/API requests do not
+            // create an unbounded number of Java threads on Android.
+            Executors.newFixedThreadPool(4);
     private static final Set<UrlRequest> ACTIVE =
             ConcurrentHashMap.newKeySet();
     private static final Object ACTIVE_LOCK = new Object();
@@ -50,11 +52,13 @@ public final class CronetBridge {
         if (shutdownRequested) throw new IOException("Cronet request cancelled");
 
         CountDownLatch completed = new CountDownLatch(1);
-        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        // Preallocate a modest response buffer to avoid repeated early reallocations.
+        ByteArrayOutputStream body = new ByteArrayOutputStream(64 * 1024);
         AtomicInteger status = new AtomicInteger(-1);
         AtomicInteger redirects = new AtomicInteger(0);
         AtomicReference<IOException> failure = new AtomicReference<>();
-        ByteBuffer buffer = ByteBuffer.allocateDirect(64 * 1024);
+        // Larger direct reads reduce callback frequency for larger API/image responses.
+        ByteBuffer buffer = ByteBuffer.allocateDirect(128 * 1024);
 
         UrlRequest.Callback callback = new UrlRequest.Callback() {
             @Override

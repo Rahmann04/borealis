@@ -24,6 +24,14 @@ android {
         }
     }
 
+    // Compress native .so files inside the APK without changing their contents.
+    // Android extracts them during installation (legacy JNI packaging behavior).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
