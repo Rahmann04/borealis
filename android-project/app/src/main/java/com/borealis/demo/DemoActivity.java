@@ -269,21 +269,58 @@ public class DemoActivity extends SDLActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         CompendiumLogger.initialize(this);
+        CompendiumLogger.installCrashLogger();
+        CompendiumLogger.log("INFO", "ACTIVITY_ON_CREATE_BEGIN",
+                "DemoActivity onCreate entered");
         try {
+            CompendiumLogger.log("INFO", "RESOURCE_PREPARE_BEGIN",
+                    "Preparing bundled application resources");
             prepareAppResources();
+            CompendiumLogger.log("INFO", "RESOURCE_PREPARE_SUCCESS",
+                    "Bundled application resources are ready");
         } catch (IOException error) {
-            CompendiumLogger.log("ERROR", "RESOURCE_EXTRACTION_FAILED",
-                    error.toString());
+            CompendiumLogger.log("FATAL", "RESOURCE_EXTRACTION_FAILED", error.toString());
             throw new RuntimeException("Unable to prepare app resources", error);
         }
-        CompendiumLogger.installCrashLogger();
-        // Initialize Cronet before SDL starts the native application thread.
+        CompendiumLogger.log("INFO", "CRONET_INITIALIZE_BEGIN",
+                "Initializing Android network engine");
         CronetBridge.initialize(getApplicationContext());
-        CompendiumLogger.log("INFO", "ACTIVITY_CREATE_START", "Starting SDLActivity");
+        CompendiumLogger.log("INFO", "CRONET_INITIALIZE_SUCCESS",
+                "Android network engine initialized");
+        CompendiumLogger.log("INFO", "SDL_ACTIVITY_CREATE_BEGIN",
+                "Calling SDLActivity.onCreate");
         super.onCreate(savedInstanceState);
-        CompendiumLogger.log("INFO", "ACTIVITY_CREATE_SUCCESS", "SDLActivity initialized");
+        CompendiumLogger.log("INFO", "SDL_ACTIVITY_CREATE_SUCCESS",
+                "SDLActivity.onCreate returned");
+        CompendiumLogger.log("INFO", "BOREALIS_HANDLER_CREATE_BEGIN",
+                "Creating Borealis Android handler");
         PlatformUtils.borealisHandler = new BorealisHandler();
-        CompendiumLogger.log("INFO", "BOREALIS_HANDLER_READY", "BorealisHandler initialized");
+        CompendiumLogger.log("INFO", "BOREALIS_HANDLER_CREATE_SUCCESS",
+                "BorealisHandler initialized");
+    }
+
+    @Override
+    protected void onStart() {
+        CompendiumLogger.log("INFO", "ACTIVITY_ON_START", "DemoActivity onStart");
+        super.onStart();
+    }
+
+    @Override
+    protected void onResume() {
+        CompendiumLogger.log("INFO", "ACTIVITY_ON_RESUME", "DemoActivity onResume");
+        super.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        CompendiumLogger.log("INFO", "ACTIVITY_ON_PAUSE", "DemoActivity onPause");
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        CompendiumLogger.log("INFO", "ACTIVITY_ON_STOP", "DemoActivity onStop");
+        super.onStop();
     }
 
     @Override
