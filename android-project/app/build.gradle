@@ -18,10 +18,37 @@ android {
         }
     }
 
+
+    // Use the original Compendium artwork from the parent repository as the Android
+    // launcher icon. Generate it under build/ so no source asset is duplicated.
+    def generatedLauncherRes = layout.buildDirectory.dir("generated/res/compendiumLauncher")
     sourceSets {
         main {
             jniLibs.srcDirs = ['src/main/jniLibs']
+            res.srcDir(generatedLauncherRes)
         }
+    }
+
+    tasks.register("generateCompendiumLauncherIcon") {
+        def sourceIcon = rootProject.file("../../../resources/img/icon.jpg")
+        def targetIcon = generatedLauncherRes.map { it.file("drawable-nodpi/compendium_launcher.jpg") }
+        inputs.file(sourceIcon)
+        outputs.file(targetIcon)
+        doLast {
+            if (!sourceIcon.isFile()) {
+                throw new GradleException("Original Compendium launcher icon not found: ${sourceIcon}")
+            }
+            def output = targetIcon.get().asFile
+            output.parentFile.mkdirs()
+            project.copy {
+                from(sourceIcon)
+                into(output.parentFile)
+                rename { "compendium_launcher.jpg" }
+            }
+        }
+    }
+    tasks.named("preBuild").configure {
+        dependsOn("generateCompendiumLauncherIcon")
     }
 
     // Compress native .so files inside the APK without changing their contents.
